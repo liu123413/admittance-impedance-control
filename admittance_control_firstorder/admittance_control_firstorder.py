@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """
-admittance_controller.py — First-Order Admittance Controller (Python 3)
-
-Strictly equivalent to C++ ``admittance_controller.h``.
+admittance_control_firstorder.py — Admittance Controller (First-Order)
 
 Formula:
   delta_dot = (tau_fb - K_imp * delta_theta) / B_imp
@@ -47,7 +45,7 @@ class AdmittanceController:
 
     # -- Core update -------------------------------------------------
     def update(self, tau_fb: float, dt: float) -> float:
-        """Single-step first-order admittance.
+        """Single-step position impedance control.
 
         Args:
             tau_fb: filtered torque feedback [N.m]

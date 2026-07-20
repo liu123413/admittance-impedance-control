@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-admittance_controller_2nd_order.py — Second-Order Admittance Controller
+admittance_control.py — Admittance Controller (Second-Order)
 
-Physical difference from 1st-order:
-  1st: delta_dot = (tau - K*delta) / B           -> spring + damper (no mass)
-  2nd: delta_ddot = (tau - B*d_dot - K*delta) / J -> mass-spring-damper
+Physical difference from admittance control (first-order):
+  First-order: delta_dot = (tau - K*delta) / B           -> spring + damper (no mass)
+  Second-order: delta_ddot = (tau - B*d_dot - K*delta) / J -> mass-spring-damper
 
 With inertia J_imp, the system has "memory" of velocity.  When you push
 the motor, it accelerates like a heavy object.  When you release it, it

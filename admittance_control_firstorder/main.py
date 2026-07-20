@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-main.py — First-Order Admittance Control (Python 3, Real Hardware)
+main.py — Admittance Control First-Order (Python 3, Real Hardware)
 
 Target: DM4310 motor over SocketCAN (can0) @ 500 Hz.
 
@@ -26,7 +26,7 @@ try:
 except ImportError:
     sys.exit("python-can is required.\n  pip install python-can")
 
-from position_impedance_control import AdmittanceController, AdmittanceParams
+from admittance_control_firstorder import AdmittanceController, AdmittanceParams
 
 
 # ═══════════════════════════════════════════════════════════════════════

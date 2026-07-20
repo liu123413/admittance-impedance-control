@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-main_2nd_order.py — Second-Order Admittance Control (Real Hardware, 500 Hz)
+main.py — Admittance Control (Real Hardware, 500 Hz)
 
 Target: DM4310 motor over SocketCAN (can0).
 
@@ -13,7 +13,7 @@ Dependencies:
     pip install python-can
 
 Usage:
-    sudo python main_2nd_order.py
+    sudo python main.py
 """
 
 from __future__ import annotations

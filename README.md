@@ -1,4 +1,4 @@
-# 导纳控制 — 从硬件连接到运行的完整步骤
+# 导纳/阻抗控制 — 从硬件连接到运行的完整步骤
 
 > **注意：** 文档中所有 `<项目路径>` 请替换为你实际 clone 的项目目录路径。
 > - WSL 下示例：`/mnt/d/WSL/admittance_impedance_control`
@@ -34,7 +34,7 @@ BUSID  VID:PID    DEVICE                          STATE
 3-1    1d50:606f  candleLight USB to CAN adapter  Not shared
 ```
 
-### 2.2 绑定并挂载到 WSL
+### 2.2 绑定并挂载到 WSL（需要先开一个WSL）
 
 ```powershell
 usbipd bind   --busid 3-1
@@ -58,7 +58,7 @@ usbipd attach --wsl --busid 3-1
 ```bash
 # 3.1 确认 USB-CAN 设备被 WSL 识别
 lsusb | grep 1d50:606f
-# 应看到：Bus 001 Device 003: ID 1d50:606f OpenMoko, Inc. ...
+# 应看到：Bus 001 Device 003: ID 1d50:606f OpenMoko, Inc. ...（看到这个直接跳到3.3步）
 
 # 3.2 关闭旧接口（如果存在）
 sudo ip link set can0 down 2>/dev/null
@@ -98,17 +98,54 @@ sudo python3 <项目路径>/tools/verify_dm_motor.py
 
 ---
 
-## 五、运行导纳控制
+## 五、运行控制器
 
-### Python 版本（推荐，即开即用）
+本项目提供三种控制器，按原理分为**导纳控制**和**阻抗控制**两类。
+
+### 导纳控制（Admittance Control）
+
+**共同特征：** 外层读取力矩反馈 τ_ext，计算虚拟柔顺位移 δθ，下发**位置指令** pos_cmd 给驱动器。驱动器内部 PD 负责位置伺服（MIT 帧中 Kp/Kd ≠ 0）。
+
+#### 一阶导纳控制 
 
 ```bash
-# 位置型阻抗控制（虚拟阻尼，手感像弹簧）
-sudo python3 <项目路径>/1st_order/main.py --slave 5
-
-# 导纳控制（虚拟惯性，手感像推重物）
-sudo python3 <项目路径>/2nd_order/main_2nd_order.py --slave 5
+sudo python3 <项目路径>/admittance_control_firstorder/main.py --slave 5
 ```
+
+- 物理模型：B_imp·δθ̇ + K_imp·δθ = τ_ext（弹簧 + 阻尼器，无质量）
+- 推它像推弹簧，松手直接弹回，**不会滑行**
+
+#### 二阶导纳控制
+
+```bash
+sudo python3 <项目路径>/admittance_control/main.py --slave 5
+```
+
+- 物理模型：J_imp·δθ̈ + B_imp·δθ̇ + K_imp·δθ = τ_ext（质量 + 弹簧 + 阻尼器）
+- 推它会加速，松手后靠惯性**滑行一段**再被弹簧拉回
+
+### 阻抗控制（Impedance Control）
+
+```bash
+sudo python3 <项目路径>/impedance_control/main.py --slave 5
+```
+
+- 物理模型：τ_cmd = K_imp·(θ_target - θ) + B_imp·(0 - θ̇)
+- 下发 MIT 帧时 **Kp=0, Kd=0**，力矩完全由主机决定，驱动器 PD 被旁路
+
+> **一阶导纳 vs 纯阻抗 — 现象相似，原理不同：**
+>
+> 两者手感非常接近（都是弹簧阻尼感），但底层机制截然不同：
+>
+> |       | 一阶导纳控制 | 纯阻抗控制 |
+> |-------|-------------|-----------|
+> | 读什么 | 力矩反馈 τ_ext | 位置 θ、速度 θ̇ |
+> | 算什么 | 柔顺位移 δθ（积分 τ_ext） | 力矩 τ_cmd（代数计算） |
+> | 发什么 | 位置指令 pos_cmd + 非零 Kp/Kd | 力矩指令 t_ff=τ_cmd（Kp=Kd=0） |
+> | 驱动器 PD | **启用**，做位置伺服 | **旁路**，工作在力矩模式 |
+> | 有状态 | 有（δθ 是积分累积量） | 无（纯代数，无历史依赖） |
+
+### 通用参数
 
 - `--slave 5`：电机的 slave ID（0x05），必须和你电机的实际 ID 一致
 - 停止：按 `Ctrl+C`，电机自动失能
@@ -143,11 +180,14 @@ sudo ip link set can0 down
 sudo ip link set can0 type can bitrate 1000000
 sudo ip link set up can0
 
-# 跑一阶
-sudo python3 <项目路径>/1st_order/main.py --slave 5
+# 跑一阶导纳
+sudo python3 <项目路径>/admittance_control_firstorder/main.py --slave 5
 
-# 跑二阶
-sudo python3 <项目路径>/2nd_order/main_2nd_order.py --slave 5
+# 跑二阶导纳
+sudo python3 <项目路径>/admittance_control/main.py --slave 5
+
+# 跑纯阻抗
+sudo python3 <项目路径>/impedance_control/main.py --slave 5
 
 ```
 
@@ -252,7 +292,7 @@ cansend can0 005#FFFFFFFFFFFFFFFC
 candump can0
 ```
 
-如果可以的话，运行完整诊断脚本（需要从原项目拷贝 `verify_dm_motor.py` 到本目录的 `tools/` 下）：
+如果可以的话，运行完整诊断脚本：
 
 ```bash
 sudo python3 tools/verify_dm_motor.py
@@ -262,24 +302,69 @@ sudo python3 tools/verify_dm_motor.py
 
 ---
 
-## 六、运行导纳控制
+## 六、运行控制器
 
 假设代码放在 `<项目路径>` 目录下。
 
-### Python 版本
+> **重要：** `sudo` 会重置环境变量，导致 `sudo python3` 调用的是系统全局 Python，找不到 venv 中安装的 `python-can`。如果用了虚拟环境，必须使用 venv 内 python 的绝对路径（见下方方式 A）。
 
-> **重要：** `sudo` 会重置环境变量，导致 `sudo python3` 调用的是系统全局 Python，找不到 venv 中安装的 `python-can`。
+本项目提供三种控制器，按原理分为**导纳控制**和**纯阻抗控制**两类。
+
+### 导纳控制（Admittance Control）
+
+**共同特征：** 外层读取力矩反馈，计算虚拟柔顺位移，下发**位置指令**给驱动器，驱动器内部 PD 负责位置伺服。
+
+#### 一阶导纳控制 — 手感像弹簧
 
 ```bash
-# 方式 A：虚拟环境 — 必须用 venv 内 python 的绝对路径
-sudo ~/venv_admittance/bin/python3 <项目路径>/1st_order/main.py --slave 5
-sudo ~/venv_admittance/bin/python3 <项目路径>/2nd_order/main_2nd_order.py --slave 5
-
-# 方式 B：系统安装 — 直接 sudo python3 即可
-sudo python3 <项目路径>/1st_order/main.py --slave 5
-sudo python3 <项目路径>/2nd_order/main_2nd_order.py --slave 5
+# 方式 A：虚拟环境
+sudo ~/venv_admittance/bin/python3 <项目路径>/admittance_control_firstorder/main.py --slave 5
+# 方式 B：系统安装
+sudo python3 <项目路径>/admittance_control_firstorder/main.py --slave 5
 ```
 
+- 物理模型：B_imp·δθ̇ + K_imp·δθ = τ_ext（弹簧 + 阻尼器，无质量）
+- 推它像推弹簧，松手直接弹回，**不会滑行**
+
+#### 二阶导纳控制 — 手感像推重物
+
+```bash
+# 方式 A：虚拟环境
+sudo ~/venv_admittance/bin/python3 <项目路径>/admittance_control/main.py --slave 5
+# 方式 B：系统安装
+sudo python3 <项目路径>/admittance_control/main.py --slave 5
+```
+
+- 物理模型：J_imp·δθ̈ + B_imp·δθ̇ + K_imp·δθ = τ_ext（质量 + 弹簧 + 阻尼器）
+- 推它会加速，松手后靠惯性**滑行一段**再被弹簧拉回
+
+### 纯阻抗控制（Impedance Control）
+
+```bash
+# 方式 A：虚拟环境
+sudo ~/venv_admittance/bin/python3 <项目路径>/impedance_control/main.py --slave 5
+# 方式 B：系统安装
+sudo python3 <项目路径>/impedance_control/main.py --slave 5
+```
+
+- 物理模型：τ_cmd = K_imp·(θ_target - θ) + B_imp·(0 - θ̇)
+- 下发 MIT 帧时 **Kp=0, Kd=0**，力矩完全由主机决定，驱动器 PD 被旁路
+
+> **一阶导纳 vs 纯阻抗 — 现象相似，原理不同：**
+>
+> 两者手感非常接近（都是弹簧阻尼感），但底层机制截然不同：
+>
+> |  | 一阶导纳控制 | 纯阻抗控制 |
+> |------|-------------|-----------|
+> | 读什么 | 力矩反馈 τ_ext | 位置 θ、速度 θ̇ |
+> | 算什么 | 柔顺位移 δθ（积分 τ_ext） | 力矩 τ_cmd（代数计算） |
+> | 发什么 | 位置指令 pos_cmd + 非零 Kp/Kd | 力矩指令 t_ff=τ_cmd（Kp=Kd=0） |
+> | 驱动器 PD | **启用**，做位置伺服 | **旁路**，工作在力矩模式 |
+> | 有状态 | 有（δθ 是积分累积量） | 无（纯代数，无历史依赖） |
+
+### 通用参数
+
+- `--slave 5`：电机的 slave ID，必须和实际 ID 一致
 - `Ctrl+C` 停止，自动失能
 - `timeout 20` 前缀可设 20 秒自动停
 
@@ -346,12 +431,16 @@ sudo ip link set up can0
 cansend can0 005#FFFFFFFFFFFFFFFC        # 发使能帧（不报错即 OK）
 candump can0                              # 看回传帧
 
-# === 跑一阶 ===
-# 虚拟环境：sudo ~/venv_admittance/bin/python3 <项目路径>/1st_order/main.py --slave 5
-# 系统安装：sudo python3 <项目路径>/1st_order/main.py --slave 5
+# === 跑一阶导纳 ===
+# 虚拟环境：sudo ~/venv_admittance/bin/python3 <项目路径>/admittance_control_firstorder/main.py --slave 5
+# 系统安装：sudo python3 <项目路径>/admittance_control_firstorder/main.py --slave 5
 
-# === 跑二阶 ===
-# 虚拟环境：sudo ~/venv_admittance/bin/python3 <项目路径>/2nd_order/main_2nd_order.py --slave 5
-# 系统安装：sudo python3 <项目路径>/2nd_order/main_2nd_order.py --slave 5
+# === 跑二阶导纳 ===
+# 虚拟环境：sudo ~/venv_admittance/bin/python3 <项目路径>/admittance_control/main.py --slave 5
+# 系统安装：sudo python3 <项目路径>/admittance_control/main.py --slave 5
+
+# === 跑纯阻抗 ===
+# 虚拟环境：sudo ~/venv_admittance/bin/python3 <项目路径>/impedance_control/main.py --slave 5
+# 系统安装：sudo python3 <项目路径>/impedance_control/main.py --slave 5
 
 ```
