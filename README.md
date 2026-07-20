@@ -148,6 +148,8 @@ sudo python3 <项目路径>/tools/verify_dm_motor.py
 
 如果按 `e` 后 `s` 看不到数据：检查 24V 电源、CAN 线、驱动器灯。
 
+> **注：** `verify_dm_motor.py` 脚本内默认 CAN ID 为 `0x05`（常量 `MOTOR_TX_ID` / `MOTOR_RX_ID`），若你的电机 ID 不是 5，可修改脚本顶部这两个常量。
+
 ---
 
 ## 五、运行控制器
@@ -219,6 +221,8 @@ sudo python3 <项目路径>/impedance_control/main.py --slave 5
 ---
 
 ## 七、快速备忘卡
+
+> 如果终端已经 `cd` 进入项目目录，可直接用相对路径（如 `sudo python3 admittance_control_firstorder/main.py --slave 5`），无需写 `<项目路径>`。
 
 ```bash
 # === Windows PowerShell (管理员) ===
@@ -352,6 +356,8 @@ sudo python3 tools/verify_dm_motor.py
 
 按 `e` 使能，按 `s` 看状态，按 `d` 失能，按 `q` 退出。
 
+> **注：** `verify_dm_motor.py` 脚本内默认 CAN ID 为 `0x05`（常量 `MOTOR_TX_ID` / `MOTOR_RX_ID`），若你的电机 ID 不是 5，可修改脚本顶部这两个常量。
+
 ---
 
 ## 六、运行控制器
@@ -366,7 +372,7 @@ sudo python3 tools/verify_dm_motor.py
 
 **共同特征：** 外层读取力矩反馈，计算虚拟柔顺位移，下发**位置指令**给驱动器，驱动器内部 PD 负责位置伺服。
 
-#### 一阶导纳控制 — 手感像弹簧
+#### 一阶导纳控制
 
 ```bash
 # 方式 A：虚拟环境
@@ -378,7 +384,7 @@ sudo python3 <项目路径>/admittance_control_firstorder/main.py --slave 5
 - 物理模型：B_imp·δθ̇ + K_imp·δθ = τ_ext（弹簧 + 阻尼器，无质量）
 - 推它像推弹簧，松手直接弹回，**不会滑行**
 
-#### 二阶导纳控制 — 手感像推重物
+#### 二阶导纳控制
 
 ```bash
 # 方式 A：虚拟环境
@@ -468,6 +474,8 @@ sudo systemctl start can0-setup
 ---
 
 ## 九、快速备忘卡（纯 Linux）
+
+> 如果终端已经 `cd` 进入项目目录，可直接用相对路径（如 `sudo python3 admittance_control_firstorder/main.py --slave 5`），无需写 `<项目路径>`。
 
 ```bash
 # === 首次安装 ===
