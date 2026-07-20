@@ -81,8 +81,7 @@ bitrate 1000000
 ## 四、验证电机通信（可选但推荐）
 
 ```bash
-cd /mnt/d/WSL/dm_hybrid_control
-sudo python3 scripts/verify_dm_motor.py
+sudo python3 /mnt/d/WSL/admittancecontrol2jie/tools/verify_dm_motor.py
 ```
 
 进入后：
