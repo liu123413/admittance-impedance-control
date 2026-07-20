@@ -183,6 +183,7 @@ sudo apt install -y can-utils
 python3 -m venv ~/venv_admittance
 source ~/venv_admittance/bin/activate
 pip install python-can
+# 注意：后续用 sudo 运行时必须指定 venv 中的 python 路径（见第六节）
 
 # 方式 B：系统安装（简单粗暴）
 sudo apt install -y python3-can
@@ -198,9 +199,10 @@ sudo apt install -y python3-can
 # 创建 udev 规则文件
 sudo tee /etc/udev/rules.d/99-usb-can.rules << 'EOF'
 # candleLight / gs_usb CAN 适配器
-SUBSYSTEM=="usb", ATTRS{idVendor}=="1d50", ATTRS{idProduct}=="606f", \
-    ACTION=="add", RUN+="/sbin/ip link set can0 type can bitrate 1000000", \
-    RUN+="/sbin/ip link set up can0"
+# 使用 SUBSYSTEM=="net" 确保网卡接口已在内核建立完毕再触发
+SUBSYSTEM=="net", ACTION=="add", KERNEL=="can*", \
+    RUN+="/sbin/ip link set %k type can bitrate 1000000", \
+    RUN+="/sbin/ip link set up %k"
 EOF
 
 # 重新加载规则
@@ -266,24 +268,26 @@ sudo python3 tools/verify_dm_motor.py
 
 ### Python 版本
 
+> **重要：** `sudo` 会重置环境变量，导致 `sudo python3` 调用的是系统全局 Python，找不到 venv 中安装的 `python-can`。
+
 ```bash
-# 如果用虚拟环境先激活
-source ~/venv_admittance/bin/activate
+# 方式 A：虚拟环境 — 必须用 venv 内 python 的绝对路径
+sudo ~/venv_admittance/bin/python3 <项目路径>/1st_order/main.py --slave 5
+sudo ~/venv_admittance/bin/python3 <项目路径>/2nd_order/main_2nd_order.py --slave 5
 
-# 一阶导纳
+# 方式 B：系统安装 — 直接 sudo python3 即可
 sudo python3 <项目路径>/1st_order/main.py --slave 5
-
-# 二阶导纳
 sudo python3 <项目路径>/2nd_order/main_2nd_order.py --slave 5
 ```
 
 - `Ctrl+C` 停止，自动失能
 - `timeout 20` 前缀可设 20 秒自动停
-- 如果用虚拟环境但 `sudo` 会丢失 venv，改用 `sudo ~/venv_admittance/bin/python3 ...`
 
 ---
 
 ## 七、开机自启 CAN 接口（可选）
+
+> **提示：** 如果已经在第三节配置了 udev 规则（推荐），此步骤可直接跳过。
 
 如果不想每次手动配 CAN：
 
@@ -343,9 +347,11 @@ cansend can0 005#FFFFFFFFFFFFFFFC        # 发使能帧（不报错即 OK）
 candump can0                              # 看回传帧
 
 # === 跑一阶 ===
-sudo python3 <项目路径>/1st_order/main.py --slave 5
+# 虚拟环境：sudo ~/venv_admittance/bin/python3 <项目路径>/1st_order/main.py --slave 5
+# 系统安装：sudo python3 <项目路径>/1st_order/main.py --slave 5
 
 # === 跑二阶 ===
-sudo python3 <项目路径>/2nd_order/main_2nd_order.py --slave 5
+# 虚拟环境：sudo ~/venv_admittance/bin/python3 <项目路径>/2nd_order/main_2nd_order.py --slave 5
+# 系统安装：sudo python3 <项目路径>/2nd_order/main_2nd_order.py --slave 5
 
 ```
