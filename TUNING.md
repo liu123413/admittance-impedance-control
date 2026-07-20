@@ -111,6 +111,20 @@ Bypass 模式下运行程序，观察终端输出：
 
 **文件：** `admittance_control_firstorder/main.py`
 
+### 代码位置
+
+打开 `admittance_control_firstorder/main.py`，找到 `main()` 函数中的参数赋值：
+
+```python
+p = AdmittanceParams()
+p.kp_fixed = 24.0    # ← 内层 Kp  [N·m/rad]
+p.kd_fixed = 0.20    # ← 内层 Kd  [N·m·s/rad]
+p.k_imp    = 2.0     # ← 外层刚度 [N·m/rad]
+p.b_imp    = 0.12    # ← 外层阻尼 [N·m·s/rad]
+```
+
+改动这里的数值即可，无需改 `admittance_control_firstorder.py`（那是库文件）。
+
 **物理模型：**
 ```
 B_imp · δθ̇ + K_imp · δθ = τ_ext
@@ -177,6 +191,21 @@ B_imp 越小 → 推起来越"顺滑"，松手回弹越快
 ## 二（B）：二阶导纳控制 — 3 个外层参数
 
 **文件：** `admittance_control/main.py`
+
+### 代码位置
+
+打开 `admittance_control/main.py`，找到 `main()` 函数中的参数赋值：
+
+```python
+p = AdmittanceParams()
+p.kp_fixed = 24.0     # ← 内层 Kp  [N·m/rad]
+p.kd_fixed = 0.30     # ← 内层 Kd  [N·m·s/rad]
+p.k_imp    = 0.15     # ← 外层刚度 [N·m/rad]
+p.b_imp    = 0.20     # ← 外层阻尼 [N·m·s/rad]
+p.j_imp    = 0.02     # ← 外层惯量 [N·m·s²/rad]
+```
+
+改动这里的数值即可，无需改 `admittance_control.py`（那是库文件）。
 
 **物理模型：**
 ```
@@ -292,6 +321,19 @@ B_imp 越小 → 滑行距离长，可能振荡，但推起来顺滑
 
 **文件：** `impedance_control/main.py`
 
+### 代码位置
+
+打开 `impedance_control/main.py`，找到 `main()` 函数中的参数赋值：
+
+```python
+params = ImpedanceParams()
+params.k_imp      = 2.0     # ← 虚拟刚度 [N·m/rad]
+params.b_imp      = 0.15    # ← 虚拟阻尼 [N·m·s/rad]
+params.max_torque = 3.0     # ← 安全力矩限幅 [N·m]
+```
+
+改动这里的数值即可，无需改 `impedance_control.py`（那是库文件）。
+
 **物理模型：**
 ```
 τ_cmd = K_imp * (θ_target - θ) + B_imp * (0 - θ̇)
@@ -394,6 +436,44 @@ B_imp 越小 → 运动越顺滑，回弹越快，但可能振荡
 问题：enable 瞬间猛踢
   → 减小 max_torque，或减小 K_imp，或延长 ramp 时间
 ```
+
+---
+
+## 三、调参失败案例与排查
+
+以下案例覆盖了实际调试中最常见的问题，按现象→原因→解决给出。
+
+### 导纳控制（一阶 & 二阶）
+
+| # | 现象 | 原因 | 解决方法 |
+|---|------|------|----------|
+| 1 | 电机高频啸叫 / 抖动 | Kp 太大 | 降低 `kp_fixed`（如从 30 → 20） |
+| 2 | 到达目标后来回振荡 | Kd 太小 | 增大 `kd_fixed`（如从 0.1 → 0.3） |
+| 3 | 电机"软"，推一下偏很远 | K_imp 太小 | 增大 `k_imp` |
+| 4 | 电机太硬，推不动 | K_imp 太大 | 减小 `k_imp` |
+| 5 | 松手后弹跳，来回晃 | B_imp 太小 | 增大 `b_imp` |
+| 6 | 松手后回弹像乌龟爬 | B_imp 太大 | 减小 `b_imp` |
+| 7 | 电机反应迟钝、滞后感 | Kd 太大 | 降低 `kd_fixed` |
+| 8 | enable 瞬间猛踢一下 | ramp 不够平滑或 Kp 太大 | 延长 ramp 时间（改 `ramp_cyc`），或降低 Kp |
+
+### 二阶导纳专属
+
+| # | 现象 | 原因 | 解决方法 |
+|---|------|------|----------|
+| 9 | 松手后大幅来回晃（3 次以上） | J_imp 太大 → 惯性太强，B_imp 刹车不够 | 先增大 `b_imp`，不行再减小 `j_imp` |
+| 10 | 和一阶没区别，没有滑行感 | J_imp 太小 | 增大 `j_imp` |
+| 11 | 电机自己"漂移"，不受控 | Kd 太小，或 `j_imp` 太大导致速度累积 | 增大 Kd，减小 J_imp |
+| 12 | 松手后滑太远回不来 | K_imp 太小（回中力不够） | 增大 `k_imp`，或减小 `j_imp` |
+
+### 纯阻抗控制专属
+
+| # | 现象 | 原因 | 解决方法 |
+|---|------|------|----------|
+| 13 | 电机高频抖动 | B_imp 太小（无内层 Kd 可依靠） | 增大 `b_imp` |
+| 14 | 遇到阻力回不到目标位置 | max_torque 太小 | 增大 `max_torque`，或增大 `k_imp` |
+| 15 | enable 瞬间猛踢 | max_torque 太大，或当前误差大 | 减小 `max_torque`，延长 ramp 时间 |
+| 16 | 推起来太硬，没有柔顺感 | K_imp 太大 | 减小 `k_imp` |
+| 17 | 松手后弹跳 | B_imp 太小 | 增大 `b_imp` |
 
 ---
 

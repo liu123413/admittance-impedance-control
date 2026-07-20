@@ -1,4 +1,56 @@
-# 导纳/阻抗控制 — 从硬件连接到运行的完整步骤
+# DM4310 Admittance / Impedance Control
+
+基于达妙 DM4310 电机的柔顺控制实验平台。
+
+### 实现
+
+| 控制器 | 文件夹 | 原理 |
+|--------|--------|------|
+| 一阶导纳控制 | `admittance_control_firstorder/` | 读 τ_ext → 算 δθ → 发位置指令（驱动器 PD 伺服） |
+| 二阶导纳控制 | `admittance_control/` | 同上，但加入虚拟惯量 J_imp（有滑行惯性） |
+| 纯阻抗控制 | `impedance_control/` | 读 θ, θ̇ → 算 τ_cmd → 发力矩指令（Kp=Kd=0，PD 旁路） |
+
+### 控制关系
+
+```
+导纳控制（Admittance）：     τ_ext  →  δθ  →  pos_cmd  →  驱动器 PD  →  电机
+阻抗控制（Impedance）：  position error  →  τ_cmd  →  torque mode  →  电机
+```
+
+---
+
+## 环境要求
+
+### 硬件
+
+| 设备 | 型号 |
+|------|------|
+| 电机 | DM-J4310-2EC |
+| USB-CAN | candleLight (gs_usb) |
+
+### 软件
+
+| 项目 | 版本 |
+|------|------|
+| 操作系统 | Ubuntu 20.04 / 22.04 |
+| Python | ≥ 3.8 |
+| CAN 库 | python-can |
+
+### 已测试环境
+
+- WSL2 Ubuntu 22.04 (Windows 11)
+
+---
+
+## 安装依赖
+
+```bash
+pip install python-can
+```
+
+> 如果系统 Python 受保护导致安装失败，加 `--break-system-packages` 或使用虚拟环境（见纯 Linux 第二节）。
+
+---
 
 > **注意：** 文档中所有 `<项目路径>` 请替换为你实际 clone 的项目目录路径。
 > - WSL 下示例：`/mnt/d/WSL/admittance_impedance_control`
@@ -147,7 +199,7 @@ sudo python3 <项目路径>/impedance_control/main.py --slave 5
 
 ### 通用参数
 
-- `--slave 5`：电机的 slave ID（0x05），必须和你电机的实际 ID 一致
+- `--slave 5`：电机的 slave ID（0x05），必须和你电机的实际 ID 一致（我测试的ID是05）
 - 停止：按 `Ctrl+C`，电机自动失能
 - 默认运行时间不限，加上 `timeout 20` 可在 20 秒后自动停止
 
@@ -308,7 +360,7 @@ sudo python3 tools/verify_dm_motor.py
 
 > **重要：** `sudo` 会重置环境变量，导致 `sudo python3` 调用的是系统全局 Python，找不到 venv 中安装的 `python-can`。如果用了虚拟环境，必须使用 venv 内 python 的绝对路径（见下方方式 A）。
 
-本项目提供三种控制器，按原理分为**导纳控制**和**纯阻抗控制**两类。
+本项目提供三种控制器，按原理分为**导纳控制**和**阻抗控制**两类。
 
 ### 导纳控制（Admittance Control）
 
@@ -338,7 +390,7 @@ sudo python3 <项目路径>/admittance_control/main.py --slave 5
 - 物理模型：J_imp·δθ̈ + B_imp·δθ̇ + K_imp·δθ = τ_ext（质量 + 弹簧 + 阻尼器）
 - 推它会加速，松手后靠惯性**滑行一段**再被弹簧拉回
 
-### 纯阻抗控制（Impedance Control）
+### 阻抗控制（Impedance Control）
 
 ```bash
 # 方式 A：虚拟环境
