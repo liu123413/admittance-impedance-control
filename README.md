@@ -39,6 +39,7 @@
 ### 已测试环境
 
 - WSL2 Ubuntu 22.04 (Windows 11)
+- Ubuntu 22.04 纯 Linux（直装系统）
 
 ---
 
