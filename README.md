@@ -114,21 +114,6 @@ sudo python3 <项目路径>/2nd_order/main_2nd_order.py --slave 5
 - 停止：按 `Ctrl+C`，电机自动失能
 - 默认运行时间不限，加上 `timeout 20` 可在 20 秒后自动停止
 
-### C++ 版本（硬实时，性能更强）
-
-**首次编译：**
-```bash
-cd <项目路径>/cpp
-mkdir -p build && cd build
-cmake .. && make -j$(nproc)
-```
-
-**运行：**
-```bash
-cd <项目路径>/cpp/build
-sudo timeout 20 ./admittance_control
-```
-
 ---
 
 ## 六、常见故障排查
@@ -164,9 +149,6 @@ sudo python3 <项目路径>/1st_order/main.py --slave 5
 # 跑二阶
 sudo python3 <项目路径>/2nd_order/main_2nd_order.py --slave 5
 
-# 跑 C++
-cd <项目路径>/cpp/build
-sudo timeout 20 ./admittance_control
 ```
 
 ---
@@ -191,9 +173,9 @@ sudo timeout 20 ./admittance_control
 ## 二、安装依赖（仅首次）
 
 ```bash
-# 系统工具：CAN 配置 + 编译
+# 系统工具：CAN 配置
 sudo apt update
-sudo apt install -y can-utils cmake build-essential
+sudo apt install -y can-utils
 
 # Python 依赖（二选一）
 
@@ -299,22 +281,6 @@ sudo python3 <项目路径>/2nd_order/main_2nd_order.py --slave 5
 - `timeout 20` 前缀可设 20 秒自动停
 - 如果用虚拟环境但 `sudo` 会丢失 venv，改用 `sudo ~/venv_admittance/bin/python3 ...`
 
-### C++ 版本
-
-```bash
-cd <项目路径>/cpp
-mkdir -p build && cd build
-cmake .. && make -j$(nproc)
-sudo timeout 20 ./admittance_control
-```
-
-以后改了代码只需：
-
-```bash
-cd <项目路径>/cpp/build
-make -j$(nproc) && sudo timeout 20 ./admittance_control
-```
-
 ---
 
 ## 七、开机自启 CAN 接口（可选）
@@ -364,7 +330,7 @@ sudo systemctl start can0-setup
 
 ```bash
 # === 首次安装 ===
-sudo apt install -y can-utils cmake build-essential python3-can
+sudo apt install -y can-utils python3-can
 
 # === 每次插 USB-CAN 后 ===
 # 如果配了 udev：啥也不用做
@@ -382,8 +348,4 @@ sudo python3 <项目路径>/1st_order/main.py --slave 5
 # === 跑二阶 ===
 sudo python3 <项目路径>/2nd_order/main_2nd_order.py --slave 5
 
-# === 跑 C++ ===
-cd <项目路径>/cpp/build
-cmake .. && make -j$(nproc)
-sudo timeout 20 ./admittance_control
 ```
