@@ -26,7 +26,7 @@ try:
 except ImportError:
     sys.exit("python-can is required.\n  pip install python-can")
 
-from admittance_controller import AdmittanceController, AdmittanceParams
+from position_impedance_control import AdmittanceController, AdmittanceParams
 
 
 # ═══════════════════════════════════════════════════════════════════════
