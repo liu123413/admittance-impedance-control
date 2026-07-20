@@ -1,5 +1,9 @@
 # 导纳控制 — 从硬件连接到运行的完整步骤
 
+> **注意：** 文档中所有 `<项目路径>` 请替换为你实际 clone 的项目目录路径。
+> - WSL 下示例：`/mnt/d/WSL/admittance_impedance_control`
+> - 纯 Linux 下示例：`~/admittance_impedance_control`
+
 ---
 
 ## 一、硬件连接
@@ -81,7 +85,7 @@ bitrate 1000000
 ## 四、验证电机通信（可选但推荐）
 
 ```bash
-sudo python3 /mnt/d/WSL/admittancecontrol2jie/tools/verify_dm_motor.py
+sudo python3 <项目路径>/tools/verify_dm_motor.py
 ```
 
 进入后：
@@ -99,11 +103,11 @@ sudo python3 /mnt/d/WSL/admittancecontrol2jie/tools/verify_dm_motor.py
 ### Python 版本（推荐，即开即用）
 
 ```bash
-# 一阶导纳（虚拟阻尼，手感像弹簧）
-sudo python3 /mnt/d/WSL/admittancecontrol2jie/1st_order/main.py --slave 5
+# 位置型阻抗控制（虚拟阻尼，手感像弹簧）
+sudo python3 <项目路径>/1st_order/main.py --slave 5
 
-# 二阶导纳（虚拟惯性，手感像推重物）
-sudo python3 /mnt/d/WSL/admittancecontrol2jie/2nd_order/main_2nd_order.py --slave 5
+# 导纳控制（虚拟惯性，手感像推重物）
+sudo python3 <项目路径>/2nd_order/main_2nd_order.py --slave 5
 ```
 
 - `--slave 5`：电机的 slave ID（0x05），必须和你电机的实际 ID 一致
@@ -114,14 +118,14 @@ sudo python3 /mnt/d/WSL/admittancecontrol2jie/2nd_order/main_2nd_order.py --slav
 
 **首次编译：**
 ```bash
-cd /mnt/d/WSL/admittancecontrol2jie/cpp
+cd <项目路径>/cpp
 mkdir -p build && cd build
 cmake .. && make -j$(nproc)
 ```
 
 **运行：**
 ```bash
-cd /mnt/d/WSL/admittancecontrol2jie/cpp/build
+cd <项目路径>/cpp/build
 sudo timeout 20 ./admittance_control
 ```
 
@@ -155,13 +159,13 @@ sudo ip link set can0 type can bitrate 1000000
 sudo ip link set up can0
 
 # 跑一阶
-sudo python3 /mnt/d/WSL/admittancecontrol2jie/1st_order/main.py --slave 5
+sudo python3 <项目路径>/1st_order/main.py --slave 5
 
 # 跑二阶
-sudo python3 /mnt/d/WSL/admittancecontrol2jie/2nd_order/main_2nd_order.py --slave 5
+sudo python3 <项目路径>/2nd_order/main_2nd_order.py --slave 5
 
 # 跑 C++
-cd /mnt/d/WSL/admittancecontrol2jie/cpp/build
+cd <项目路径>/cpp/build
 sudo timeout 20 ./admittance_control
 ```
 
@@ -276,7 +280,7 @@ sudo python3 tools/verify_dm_motor.py
 
 ## 六、运行导纳控制
 
-假设代码放在 `~/admittancecontrol2jie/` 目录下。
+假设代码放在 `<项目路径>` 目录下。
 
 ### Python 版本
 
@@ -285,10 +289,10 @@ sudo python3 tools/verify_dm_motor.py
 source ~/venv_admittance/bin/activate
 
 # 一阶导纳
-sudo python3 ~/admittancecontrol2jie/1st_order/main.py --slave 5
+sudo python3 <项目路径>/1st_order/main.py --slave 5
 
 # 二阶导纳
-sudo python3 ~/admittancecontrol2jie/2nd_order/main_2nd_order.py --slave 5
+sudo python3 <项目路径>/2nd_order/main_2nd_order.py --slave 5
 ```
 
 - `Ctrl+C` 停止，自动失能
@@ -298,7 +302,7 @@ sudo python3 ~/admittancecontrol2jie/2nd_order/main_2nd_order.py --slave 5
 ### C++ 版本
 
 ```bash
-cd ~/admittancecontrol2jie/cpp
+cd <项目路径>/cpp
 mkdir -p build && cd build
 cmake .. && make -j$(nproc)
 sudo timeout 20 ./admittance_control
@@ -307,7 +311,7 @@ sudo timeout 20 ./admittance_control
 以后改了代码只需：
 
 ```bash
-cd ~/admittancecontrol2jie/cpp/build
+cd <项目路径>/cpp/build
 make -j$(nproc) && sudo timeout 20 ./admittance_control
 ```
 
@@ -373,13 +377,13 @@ cansend can0 005#FFFFFFFFFFFFFFFC        # 发使能帧（不报错即 OK）
 candump can0                              # 看回传帧
 
 # === 跑一阶 ===
-sudo python3 ~/admittancecontrol2jie/1st_order/main.py --slave 5
+sudo python3 <项目路径>/1st_order/main.py --slave 5
 
 # === 跑二阶 ===
-sudo python3 ~/admittancecontrol2jie/2nd_order/main_2nd_order.py --slave 5
+sudo python3 <项目路径>/2nd_order/main_2nd_order.py --slave 5
 
 # === 跑 C++ ===
-cd ~/admittancecontrol2jie/cpp/build
+cd <项目路径>/cpp/build
 cmake .. && make -j$(nproc)
 sudo timeout 20 ./admittance_control
 ```
