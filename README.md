@@ -63,8 +63,8 @@ pip install python-can
 | 步骤 | 操作 | 检查点 |
 |------|------|--------|
 | 1 | 电机 **24V 电源** 插入插座，打开开关 | 驱动器指示灯亮起 |
-| 2 | **USB-CAN 盒子** 插入电脑 USB 口 | candleLight 蓝灯闪烁 |
-| 3 | **CAN 线**（DB9 或端子）连接 USB-CAN 盒子和电机驱动器 | 两端插紧，无松动 |
+| 2 | **USB-CAN 盒子** 插入电脑 USB 口 | candleLight 绿灯闪烁 |
+| 3 | **CAN 线** 连接 USB-CAN 盒子和电机驱动器 | 两端插紧，无松动 |
 | 4 | 等 2 秒，确认驱动器灯 + USB-CAN 灯都亮 | 两个灯都亮 |
 
 ---
@@ -256,7 +256,7 @@ sudo python3 <项目路径>/impedance_control/main.py --slave 5
 | 步骤 | 操作 | 检查点 |
 |------|------|--------|
 | 1 | 电机 **24V 电源** 插入插座，打开开关 | 驱动器指示灯亮起 |
-| 2 | **USB-CAN 盒子** 插入电脑 USB 口 | `dmesg` 尾部看到 gs_usb 或 candleLight 信息 |
+| 2 | **USB-CAN 盒子** 插入电脑 USB 口 | candleLight 绿灯闪烁（或 `lsusb` 看到 `1d50:606f`） |
 | 3 | **CAN 线** 连接 USB-CAN 和电机驱动器 | 两端插紧 |
 | 4 | 等 2 秒，确认驱动器灯 + USB-CAN 灯都亮 | 两个灯都亮 |
 
