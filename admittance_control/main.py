@@ -267,10 +267,10 @@ def main() -> None:
     # p.k_imp        = 0.20      # virtual spring
     # p.b_imp        = 0.20     # virtual damper — dissipates glide energy
     # p.j_imp        = 0.14     # virtual inertia — the "weight" feel 
-    # 松手之后回来的比较慢的参数⬇
-    p.k_imp        = 0.15      # virtual spring
-    p.b_imp        = 0.2     # virtual damper — dissipates glide energy
-    p.j_imp        = 0.02    # virtual inertia — the "weight" feel 
+    # 松手之后回来的比较慢的参数⬇(比较好的参数)
+    # p.k_imp        = 0.15      # virtual spring
+    # p.b_imp        = 0.2     # virtual damper — dissipates glide energy
+    # p.j_imp        = 0.02    # virtual inertia — the "weight" feel 
     #和位置型阻抗控制效果差不多的参数⬇
     # p.k_imp        = 6.0      # virtual spring
     # p.b_imp        = 1.8     # virtual damper — dissipates glide energy
@@ -282,7 +282,14 @@ def main() -> None:
     # 打造“中庸均衡、质感滑行”的二阶中间值参数⬇ （但是松手后会在目标位置附近左右晃几下，想让他不晃增大b_imp）
     # p.k_imp        = 1.2      # virtual spring
     # p.b_imp        = 0.16     # virtual damper — dissipates glide energy
-    # p.j_imp        = 0.45     # virtual inertia — the "weight" feel 
+    # p.j_imp        = 0.45     # virtual inertia — the "weight" feel
+    # 第一组测试参数较软的情况（称）
+    # p.k_imp        = 0.2   # virtual spring
+    # p.b_imp        = 0.15     # virtual damper — dissipates glide energy
+    # p.j_imp        = 0.05     # virtual inertia — the "weight" feel 
+    p.k_imp        = 1.25   # virtual spring
+    p.b_imp        = 0.3    # virtual damper — dissipates glide energy
+    p.j_imp        = 0.05    # virtual inertia — the "weight" feel
     p.max_delta    = 2.0
 
     adm = AdmittanceController(p)

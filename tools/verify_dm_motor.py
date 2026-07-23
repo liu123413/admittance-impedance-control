@@ -11,7 +11,7 @@ verify_dm_motor.py — 达妙 DM-J4310-2EC 电机轻量级诊断工具
 依赖：纯 Python 3 标准库（socket, struct, threading）
       无需 pip install 任何第三方包
 
-用法：python3 verify_dm_motor.py
+用法：python3 verify_dm_motor.py --slave 5
       启动后输入命令字母并回车：
         e — 电机使能
         d — 电机关闭
@@ -28,6 +28,7 @@ verify_dm_motor.py — 达妙 DM-J4310-2EC 电机轻量级诊断工具
 日期：2026-07-07
 """
 
+import argparse
 import os
 import select
 import socket
@@ -59,10 +60,9 @@ TOR_BITS = 12
 KP_BITS  = 12
 KD_BITS  = 12
 
-# --- 默认 CAN 参数 ---
-CAN_INTERFACE = "can0"
-MOTOR_TX_ID   = 0x05   # 发送命令帧 CAN ID（电机接收）
-MOTOR_RX_ID   = 0x15   # 接收反馈帧 CAN ID（电机回传）
+# --- 默认 CAN 参数（可被命令行覆盖） ---
+DEFAULT_IFACE = "can0"
+DEFAULT_SLAVE = 5
 
 # --- 系统命令令牌 ---
 CMD_ENABLE     = 0xFC  # data[7] = 0xFC
@@ -297,9 +297,16 @@ def display_state(state: dict):
 def main():
     global latest_state, receive_count, error_count
 
-    motor_tx_id = MOTOR_TX_ID   # 发送用
-    motor_rx_id = MOTOR_RX_ID   # 接收过滤用
-    can_if   = CAN_INTERFACE
+    ap = argparse.ArgumentParser(
+        description="DM4310 电机轻量级诊断工具")
+    ap.add_argument("--iface", default=DEFAULT_IFACE, help="SocketCAN interface")
+    ap.add_argument("--slave", type=int, default=DEFAULT_SLAVE,
+                    help="Motor slave ID (TX=slave, RX=slave+0x10)")
+    args = ap.parse_args()
+
+    motor_tx_id = args.slave          # 发送用 (master ID)
+    motor_rx_id = args.slave + 0x10   # 接收过滤用 (feedback ID)
+    can_if      = args.iface
 
     # ---- 打印启动横幅 ----
     print("=" * 60)
