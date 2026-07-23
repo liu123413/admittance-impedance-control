@@ -9,12 +9,14 @@
 | 一阶导纳控制 | `admittance_control_firstorder/` | 读 τ_ext → 算 δθ → 发位置指令（驱动器 PD 伺服） |
 | 二阶导纳控制 | `admittance_control/` | 同上，但加入虚拟惯量 J_imp（有滑行惯性） |
 | 纯阻抗控制 | `impedance_control/` | 读 θ, θ̇ → 算 τ_cmd → 发力矩指令（Kp=Kd=0，PD 旁路） |
+| 无传感器力控 | `sensorless_force_control/` | 读 τ_fb → 力闭环 PI → 位置积分（夹爪/碰撞检测） |
 
 ### 控制关系
 
 ```
 导纳控制（Admittance）：     τ_ext  →  δθ  →  pos_cmd  →  驱动器 PD  →  电机
 阻抗控制（Impedance）：  position error  →  τ_cmd  →  torque mode  →  电机
+力控（Force Control）：    τ_fb  →  PI(F_target)  →  pos_cmd  →  驱动器 PD  →  电机
 ```
 
 ---
@@ -155,7 +157,7 @@ sudo python3 <项目路径>/tools/verify_dm_motor.py
 
 ## 五、运行控制器
 
-本项目提供三种控制器，按原理分为**导纳控制**和**阻抗控制**两类。
+本项目提供四种控制器，按原理分为**导纳控制**、**阻抗控制**和**力控**三类。
 
 ### 导纳控制（Admittance Control）
 
@@ -187,6 +189,16 @@ sudo python3 <项目路径>/impedance_control/main.py --slave 5
 
 - 物理模型：τ_cmd = K_imp·(θ_target - θ) + B_imp·(0 - θ̇)
 - 下发 MIT 帧时 **Kp=0, Kd=0**，力矩完全由主机决定，驱动器 PD 被旁路
+
+#### 无传感器力控 — 夹爪抓取 / 碰撞急停
+
+```bash
+sudo python3 <项目路径>/sensorless_force_control/main_force_control.py --slave 5 --target 0.5
+```
+
+- 物理模型：τ_fb → PI 力闭环 → 速度 → 位置积分
+- 空中匀速合拢，碰到物体自动停住并保持 `--target` 力矩
+- 无需外部力传感器，详细说明见 `sensorless_force_control/README.md`
 
 > **一阶导纳 vs 纯阻抗 — 现象相似，原理不同：**
 >
@@ -245,6 +257,9 @@ sudo python3 <项目路径>/admittance_control/main.py --slave 5
 
 # 跑纯阻抗
 sudo python3 <项目路径>/impedance_control/main.py --slave 5
+
+# 跑力控
+sudo python3 <项目路径>/sensorless_force_control/main_force_control.py --slave 5 --target 0.5
 
 ```
 
@@ -367,7 +382,7 @@ sudo python3 tools/verify_dm_motor.py
 
 > **重要：** `sudo` 会重置环境变量，导致 `sudo python3` 调用的是系统全局 Python，找不到 venv 中安装的 `python-can`。如果用了虚拟环境，必须使用 venv 内 python 的绝对路径（见下方方式 A）。
 
-本项目提供三种控制器，按原理分为**导纳控制**和**阻抗控制**两类。
+本项目提供四种控制器，按原理分为**导纳控制**、**阻抗控制**和**力控**三类。
 
 ### 导纳控制（Admittance Control）
 
@@ -408,6 +423,19 @@ sudo python3 <项目路径>/impedance_control/main.py --slave 5
 
 - 物理模型：τ_cmd = K_imp·(θ_target - θ) + B_imp·(0 - θ̇)
 - 下发 MIT 帧时 **Kp=0, Kd=0**，力矩完全由主机决定，驱动器 PD 被旁路
+
+#### 无传感器力控 — 夹爪抓取 / 碰撞急停
+
+```bash
+# 方式 A：虚拟环境
+sudo ~/venv_admittance/bin/python3 <项目路径>/sensorless_force_control/main_force_control.py --slave 5 --target 0.5
+# 方式 B：系统安装
+sudo python3 <项目路径>/sensorless_force_control/main_force_control.py --slave 5 --target 0.5
+```
+
+- 物理模型：τ_fb → PI 力闭环 → 速度 → 位置积分
+- 空中匀速合拢，碰到物体自动停住并保持 `--target` 力矩
+- 无需外部力传感器，详细说明见 `sensorless_force_control/README.md`
 
 > **一阶导纳 vs 纯阻抗 — 现象相似，原理不同：**
 >
@@ -503,5 +531,9 @@ candump can0                              # 看回传帧
 # === 跑纯阻抗 ===
 # 虚拟环境：sudo ~/venv_admittance/bin/python3 <项目路径>/impedance_control/main.py --slave 5
 # 系统安装：sudo python3 <项目路径>/impedance_control/main.py --slave 5
+
+# === 跑力控 ===
+# 虚拟环境：sudo ~/venv_admittance/bin/python3 <项目路径>/sensorless_force_control/main_force_control.py --slave 5 --target 0.5
+# 系统安装：sudo python3 <项目路径>/sensorless_force_control/main_force_control.py --slave 5 --target 0.5
 
 ```
